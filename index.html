@@ -126,6 +126,7 @@ body.entering .view.on .row,body.entering .view.on .ph,body.entering .view.on .a
 .row+.row{margin-top:clamp(14px,3.4vh,40px)}
 .it{font:400 clamp(18px,2vw,30px)/1.25 var(--sans);text-transform:uppercase;letter-spacing:-.01em;padding:.45em 0;opacity:.72;filter:blur(.5px);transform-origin:0 50%;transition:opacity .4s ease,filter .4s ease,transform .55s var(--spring)}
 .it:hover,.it:focus-visible{opacity:1;filter:none;transform:scale(1.12)}
+.it small{display:block;margin-top:.45em;font-size:11px;line-height:1.3;letter-spacing:.14em;text-transform:uppercase;opacity:.75}
 @media(hover:none){.it{opacity:.85;filter:none}}
 
 /* photography: collage (columns are built in JS so photos read left to right) */
@@ -183,7 +184,10 @@ body.entering .view.on .row,body.entering .view.on .ph,body.entering .view.on .a
 @keyframes lbin{from{opacity:0;transform:scale(.86)}}
 .lb img{max-width:100%;max-height:100%;object-fit:contain}
 .player iframe{display:block;width:100%;height:auto;aspect-ratio:16/9;border:0;background:#000}
-.player{width:min(100%,1400px,calc((100vh - 130px)*1.7778))}
+.player{width:min(100%,1400px,calc((100vh - 190px)*1.7778))}
+.vcap{margin-bottom:12px}
+.vcap b{display:block;font-weight:400;font-size:15px;letter-spacing:.02em;text-transform:uppercase}
+.vcap span{display:block;margin-top:4px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.7}
 .player p,.player a{display:block;margin-top:10px;font-size:12px;text-transform:uppercase;text-align:right}
 .player a{text-decoration:underline;text-underline-offset:3px}
 .lb .x{position:absolute;top:10px;right:14px;width:auto;font:300 30px/1 var(--sans);padding:8px 12px}
@@ -271,6 +275,8 @@ body.entering .view.on .row,body.entering .view.on .ph,body.entering .view.on .a
     <!-- VIDEOGRAPHY (test): each button = one video; data-id is the YouTube video ID. -->
     <section class="view" id="videography">
       <ul class="list">
+        <li class="row"><button class="it" data-id="tjKF15yL8XU">Crook (2026) - Short Film<small>DP, Camera Op, Editor</small></button></li>
+        <li class="row"><button class="it" data-id="V5TeVFc6gwA">Creative Block</button></li>
         <li class="row"><button class="it" data-id="r9dWVg-kKuQ">2026 Senior Sign Out</button></li>
         <li class="row"><button class="it" data-id="t6mg6VqMOVI">Floating Ideas</button></li>
         <li class="row"><button class="it" data-id="b2n_G1oPKVA">Fractals</button></li>
@@ -279,7 +285,7 @@ body.entering .view.on .row,body.entering .view.on .ph,body.entering .view.on .a
         <li class="row"><button class="it" data-id="6bT-Zg5N5jU">Practicing Cinematography</button></li>
         <li class="row"><button class="it" data-id="PcHXKPE1Z3E">TeamLabs Biovortex</button></li>
         <li class="row"><button class="it" data-id="u5Dw-aSX4qk">VASTRA</button></li>
-        <li class="row"><button class="it" data-id="ptNAgH3mzdg">DITTO - Editor</button></li>
+        <li class="row"><button class="it" data-id="ptNAgH3mzdg">DITTO<small>Editor</small></button></li>
       </ul>
     </section>
 
@@ -511,21 +517,21 @@ body.entering .view.on .row,body.entering .view.on .ph,body.entering .view.on .a
   intro.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); clap(); } });
 
   /* lightbox: photos (arrow keys or buttons to browse) and the video player */
-  const photos = $$('.ph'), lb = $('.lb'), box = $('.lb-box'), prevB = $('.lb .prev'), nextB = $('.lb .next');
-  let gi = -1;
+  const photos = $$('.ph'), lb = $('.lb'), box = $('.lb-box'), prevB = $('.lb .prev'), nextB = $('.lb .next'), vids = $$('.it');
+  let gi = -1, vi = -1;
   function openLb(node, browse) {
     box.replaceChildren(node);
     lb.classList.add('on');
     body.classList.add('locked');
     prevB.hidden = nextB.hidden = !browse;
-    if (!browse) gi = -1;
+    if (!browse) { gi = -1; vi = -1; }
     $('.x').focus();
   }
   function closeLb() {
     lb.classList.remove('on');
     box.replaceChildren();
     body.classList.remove('locked');
-    gi = -1;
+    gi = -1; vi = -1;
     if (reelRO) { reelRO.disconnect(); reelRO = null; }
   }
   function openPhoto(i) {
@@ -535,16 +541,20 @@ body.entering .view.on .row,body.entering .view.on .ph,body.entering .view.on .a
     n.alt = t.alt;
     openLb(n, true);
   }
+  const step = d => {                      // arrows / arrow keys: next or previous photo, or video
+    if (gi > -1) openPhoto(gi + d);
+    else if (vi > -1) openVideo(vids[(vi + d + vids.length) % vids.length]);
+  };
   lb.addEventListener('click', e => {
     if (e.target === lb || e.target === box || e.target.closest('.x')) closeLb();
-    else if (e.target === prevB) openPhoto(gi - 1);
-    else if (e.target === nextB) openPhoto(gi + 1);
+    else if (e.target === prevB) step(-1);
+    else if (e.target === nextB) step(1);
   });
   document.addEventListener('keydown', e => {
     if (!lb.classList.contains('on')) return;
     if (e.key === 'Escape') closeLb();
-    else if (gi > -1 && e.key === 'ArrowLeft') openPhoto(gi - 1);
-    else if (gi > -1 && e.key === 'ArrowRight') openPhoto(gi + 1);
+    else if ((gi > -1 || vi > -1) && e.key === 'ArrowLeft') step(-1);
+    else if ((gi > -1 || vi > -1) && e.key === 'ArrowRight') step(1);
   });
 
 
@@ -581,14 +591,20 @@ body.entering .view.on .row,body.entering .view.on .ph,body.entering .view.on .a
     const wrap = document.createElement('div'), holder = document.createElement('div'), a = document.createElement('a');
     wrap.className = 'player';
     a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Watch on YouTube';
-    wrap.append(holder, a);
-    openLb(wrap);
+    const cap = document.createElement('div'), role = it.querySelector('small');
+    cap.className = 'vcap';
+    cap.innerHTML = '<b></b>' + (role ? '<span></span>' : '');
+    cap.firstChild.textContent = [...it.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim();
+    if (role) cap.lastChild.textContent = role.textContent;
+    wrap.append(cap, holder, a);
+    gi = -1; vi = vids.indexOf(it);
+    openLb(wrap, true);
     let ready = false;
     const fail = () => {
       const m = document.createElement('p');
       m.style.cssText = 'font-size:14px;text-align:left;text-transform:none';
       m.textContent = 'This video can\u2019t play inline here.';
-      wrap.firstElementChild.replaceWith(m);
+      (wrap.querySelector('iframe') || holder).replaceWith(m);
     };
     const t = setTimeout(() => { if (!ready) fail(); }, 7000);
     loadYT().then(() => {
